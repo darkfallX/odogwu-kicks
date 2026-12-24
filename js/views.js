@@ -23,7 +23,7 @@ export const footer = () => `<footer>
   <p class="disp" aria-hidden="true">Odogwu Kicks</p>
   <div class="foot">
     <nav aria-label="Footer">${Object.entries(WALLS).map(([k, n]) => `<a href="#${k}">${n}</a>`).join('')}<button data-guide>Size guide</button></nav>
-    <p>This is a demo store. Prices, stock, new-drop labels and reviews are samples, naira uses a sample rate of ₦1,500 to $1, and no order is real. Odogwu Kicks is not linked to the brands shown; their names belong to them. Shoe scans by Google Research, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, resized and relit.</p>
+    <p>This is a demo store. Prices, stock, new-drop labels and reviews are samples, naira uses a sample rate of ₦1,500 to $1, and no order is real. Life-size lengths are estimated from the foot each size fits. Odogwu Kicks is not linked to the brands shown; their names belong to them. Shoe scans by Google Research, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, resized and relit.</p>
   </div></footer>`;
 
 const tile = (c, span, i) => `<article class="tile ${span}" data-id="${c.id}">
@@ -149,7 +149,7 @@ export const life = () => {
 const peek = () => {
   const c = byId('ghost-lava'), s = sizeOf(10);
   return `<section class="peek"><div class="pin"><h2 class="disp">Life size</h2><div class="ground">${ground(c, s, true)}</div>
-    <div class="ask"><p>A US 10 at its real size, or very near it. Hold your own shoe up to the screen.</p><a class="btn" href="#${lifeLink(c)}">Try your size</a></div></div></section>`;
+    <div class="ask"><p>A US 10 at about its real size. Hold your own shoe up to the screen.</p><a class="btn" href="#${lifeLink(c)}">Try your size</a></div></div></section>`;
 };
 
 export const match = tall => `<div class="top"><h2 class="disp">Match your screen</h2><button class="lnk" data-shut>Cancel</button></div>

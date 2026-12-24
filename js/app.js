@@ -200,7 +200,7 @@ function measure() {
   const { perMm, matched } = scale(S.screen, ruler());
   document.documentElement.style.setProperty('--mm', perMm + 'px');
   const say = $('.life [data-match]');
-  if (say) say.textContent = matched ? 'Exact on this screen' : 'Make it exact';
+  if (say) say.textContent = matched ? 'Screen matched' : 'Match screen';
   if (big && !big.gone) { big.flat.unit = perMm * shoeLength(V.sizeOf(13)); big.turn(big.toRy); }
   return perMm;
 }

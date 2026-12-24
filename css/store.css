@@ -381,7 +381,7 @@ footer :focus-visible { outline-color: #fff; }
   summary > span:first-child::after { content: " +"; }
   [open] > summary > span:first-child::after { content: " −"; }
   .left { padding: 24px 18px 40px; }
-  .left h1 { font-size: 56px; }
+  .left h1 { font-size: min(56px, 16vw); }
   .thanks { grid-template-columns: 1fr; padding: calc(var(--top) + 20px) 18px 40px; }
   .thanks .slot { position: relative; top: 0; height: 34dvh; }
   .slip { padding-top: 12px; }

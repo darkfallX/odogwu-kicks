@@ -32,6 +32,7 @@ const start = () => started ||= (async () => {
   sun.shadow.mapSize.set(320, 320);
   sun.shadow.radius = 6;
   sun.shadow.blurSamples = 8;
+  sun.shadow.bias = -.012; // stops the curved wall shading itself
   Object.assign(sun.shadow.camera, { left: -1, right: 1, top: 1, bottom: -1, near: .5, far: 7 });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.VSMShadowMap;

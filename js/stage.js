@@ -136,6 +136,13 @@ if (!still) {
   if (matchMedia('(hover: none)').matches) addEventListener('scroll', () => { lamp = Math.sin(scrollY / 420 - .4); wake(); }, { passive: true });
 }
 
+// The photos on screen load before any 3D does, so a slow connection never shows an empty
+// room. Photos waiting to be scrolled to do not hold it up, and nor does a stuck one.
+const photos = () => Promise.race([
+  Promise.all([...document.images].filter(i => !i.complete && i.loading !== 'lazy').map(i => new Promise(r => ['load', 'error'].forEach(e => i.addEventListener(e, r))))),
+  new Promise(r => setTimeout(r, 6000))
+]);
+
 export class Slot {
   // flat: { unit, left, base } in CSS pixels draws the shoe to measure, with no perspective.
   // ry, rx: turn and tilt. rest: the angle a colour change lands on. idle: slow spin speed.
@@ -177,6 +184,7 @@ export class Slot {
   async show(id, spin) {
     this.id = id;
     try {
+      await photos();
       const group = await load(id);
       if (this.id !== id || this.gone) return;
       if (spin && this.group && !still) {

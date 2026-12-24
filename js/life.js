@@ -9,11 +9,12 @@ export const shoeLength = size => size.cm * 10 + HEEL + TOE;
 export const heel = HEEL;
 
 // Pixels per mm before anyone has matched a card.
-export const guess = ({ width, height, touch }) => {
+export const guess = ({ width, height, ratio, touch }) => {
   const short = Math.min(width, height);
   if (touch && short < 520) return short / 66; // phones: the picture is about 66 mm across
   if (touch) return 5.2;                       // tablets
-  return 4.4;                                  // laptops and monitors, about 112 pixels an inch
+  if (ratio === 1 && width >= 1600) return 3.8; // desk monitors, 22 to 27 inch
+  return 4.4;                                  // laptops
 };
 
 // A match is kept in real screen dots, so it still holds after zooming the page. It is

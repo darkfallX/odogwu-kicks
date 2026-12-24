@@ -29,4 +29,6 @@ test('first guesses are near real devices', () => {
   // iPhone 15: 393 px across 64.6 mm. 15.6 inch laptop at 1536 px: 345 mm across.
   assert.ok(Math.abs(guess({ width: 393, height: 852, touch: true }) / (393 / 64.6) - 1) < .06);
   assert.ok(Math.abs(guess(laptop) / (1536 / 345) - 1) < .06);
+  // 24 inch monitor at 1920 px: 531 mm across.
+  assert.ok(Math.abs(guess({ width: 1920, height: 1080, ratio: 1 }) / (1920 / 531) - 1) < .06);
 });

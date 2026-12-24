@@ -315,6 +315,11 @@ footer :focus-visible { outline-color: #fff; }
   .fit { grid-column: 1 / -1; }
 }
 
+/* Landscape tablets: the shoe sits beside the buy card, not under it */
+@media (min-width: 821px) and (max-width: 1100px) and (max-height: 900px) {
+  .stage .slot { inset: 16% 384px 6% 0; }
+}
+
 /* Phones */
 @media (max-width: 820px) {
   :root { --rail: 0px; --bar: calc(66px + env(safe-area-inset-bottom)); --top: 58px; }

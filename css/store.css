@@ -315,6 +315,10 @@ footer :focus-visible { outline-color: #fff; }
   .fit { grid-column: 1 / -1; }
 }
 
+@media (min-width: 821px) and (max-width: 1000px) {
+  .stage h1 { top: 92px; max-width: none; }
+}
+
 /* Short laptop screens: the whole rail stays in view */
 @media (min-width: 821px) and (max-height: 700px) {
   #rail { padding-block: 16px; }

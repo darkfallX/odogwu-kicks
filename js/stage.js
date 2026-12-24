@@ -80,11 +80,13 @@ function softShadow() {
 const bytes = text => Uint8Array.from(atob(text), c => c.charCodeAt(0)).buffer;
 
 const load = id => cache[id] ||= (async () => {
-  await start();
-  const [d, map] = await Promise.all([
+  // Ask for the shoe's files while three.js is still on its way.
+  Object.assign(new Image(), { crossOrigin: 'anonymous', src: `shoes/${id}.jpg` });
+  const [d] = await Promise.all([
     fetch(`shoes/${id}.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
-    new T.TextureLoader().loadAsync(`shoes/${id}.jpg`)
+    start()
   ]);
+  const map = await new T.TextureLoader().loadAsync(`shoes/${id}.jpg`);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 8;
   const geo = new T.BufferGeometry(), attr = (a, n) => new T.BufferAttribute(a, n, true);

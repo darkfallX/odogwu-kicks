@@ -181,7 +181,7 @@ const relabel = () => {
 const count = () => { const n = pairs(S.bag), e = $('#count'); e.textContent = n; e.hidden = !n; $('.bagbtn').setAttribute('aria-label', n ? `Bag, ${n} in it` : 'Bag, empty'); };
 const say = text => { $('#live').textContent = ''; requestAnimationFrame(() => $('#live').textContent = text); };
 
-function filter(change) {
+function filter(change, focus) {
   move('sort', () => {
     slots.forEach(s => s.stop());
     slots = [];
@@ -192,6 +192,7 @@ function filter(change) {
     $('.tools [data-clear]').hidden = !S.colour && !S.sizeOnly;
     $('#by-size').value = S.sizeOnly || '';
     startWall();
+    if (focus) $(focus)?.focus({ preventScroll: true });
   }, markTiles, markTiles);
   say(V.found());
 }
@@ -293,11 +294,9 @@ addEventListener('click', e => {
     if (b.hash.slice(1) === (here() || 'home')) { clicked = null; openBag(false); scrollTo({ top: 0 }); e.preventDefault(); }
   }
   else if (d.colour) {
-    const spot = b.closest('#paint') ? '#paint' : '.tools';
-    filter({ colour: S.colour === d.colour ? null : d.colour });
-    setTimeout(() => $(`${spot} [data-colour="${d.colour}"]`)?.focus({ preventScroll: true }), 80);
+    filter({ colour: S.colour === d.colour ? null : d.colour }, `${b.closest('#paint') ? '#paint' : '.tools'} [data-colour="${d.colour}"]`);
   }
-  else if ('clear' in d) { filter({ colour: null, sizeOnly: null }); setTimeout(() => $('h1', main).focus({ preventScroll: true }), 80); }
+  else if ('clear' in d) filter({ colour: null, sizeOnly: null }, '#main h1');
   else if (d.way) { const c = byId(d.way), t = b.closest('.tile'); t ? recolourTile(t, c) : c !== S.c && recolour(c); }
   else if (d.size) { S.size = +d.size; paintBuy(); $('.note').textContent = ''; $(`[data-size="${S.size}"]`).focus({ preventScroll: true }); }
   else if (d.system) { S.system = d.system; save(); paintBuy(); }

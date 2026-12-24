@@ -1,0 +1,1 @@
+{"name":"odogwu-kicks","private":true,"type":"module","scripts":{"start":"node serve.js","test":"node --test test/logic.test.mjs"}}

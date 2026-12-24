@@ -296,7 +296,7 @@ footer :focus-visible { outline-color: #fff; }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .angles img, .fresh .slot > img:first-child { animation: drift linear both; animation-timeline: view(); animation-range: entry 0% cover 50%; }
-    footer .disp { animation: slide linear both; animation-timeline: view(); }
+    footer .disp { animation: slide linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
   }
 }
 @keyframes drift { from { translate: 0 60px; scale: .9; } }

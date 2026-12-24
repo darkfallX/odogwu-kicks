@@ -82,7 +82,7 @@ main { margin-left: var(--rail); min-height: 100dvh; }
 .doors { height: 100dvh; min-height: 520px; display: flex; overflow: hidden; }
 .door { flex: 1; position: relative; overflow: hidden; container-type: inline-size; background: var(--ground); transition: flex-grow 1.25s cubic-bezier(.3, .7, .1, 1), opacity .5s; }
 .first .door { animation: rise 1.3s var(--slow) both; animation-delay: calc(var(--i) * 130ms); }
-@keyframes rise { from { clip-path: inset(24% 0 0); } to { clip-path: inset(0); } }
+@keyframes rise { from { clip-path: inset(0 0 24%); } to { clip-path: inset(0); } }
 .door.on { flex-grow: 2.3; }
 .doors.go .door { flex-grow: .0001; opacity: 0; transition-duration: .7s, .35s; }
 .doors.go .door.pick { flex-grow: 1; opacity: 1; }
@@ -95,7 +95,7 @@ main { margin-left: var(--rail); min-height: 100dvh; }
 /* Home: the flagship turns as you scroll */
 .flag { height: 270vh; position: relative; }
 .pin { position: sticky; top: 0; height: 100dvh; overflow: hidden; display: grid; place-items: center; }
-.flag .disp { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(20px, 3vw, 48px); font-size: clamp(58px, 15.6vw, 270px); line-height: .8; pointer-events: none; }
+.flag .disp { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(20px, 3vw, 48px); font-size: calc((100vw - var(--rail)) * .138); line-height: .8; white-space: nowrap; pointer-events: none; }
 .flag .disp span:last-child { text-align: right; }
 .flag .slot { width: 100%; height: 78%; }
 .flag .btn { position: absolute; left: clamp(20px, 3vw, 48px); bottom: clamp(20px, 3vw, 48px); }
@@ -336,7 +336,7 @@ footer :focus-visible { outline-color: #fff; }
   .door .slot { inset: 0 -4% 0 auto; width: 66cqw; transform: none; }
   .door .cap { bottom: 12px; flex-direction: column; gap: 0; }
   .pin { height: calc(100dvh - var(--bar)); }
-  .flag .disp { padding: 80px 18px 104px; font-size: 16.4vw; }
+  .flag .disp { padding: 80px 18px 104px; font-size: 13.6vw; }
   .flag .slot { height: 60%; }
   .flag .btn { left: 18px; right: 18px; bottom: 20px; }
   .say { display: none; }

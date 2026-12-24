@@ -138,7 +138,7 @@ function paint() {
 const add = (el, id, o) => { const s = new Slot(el, id, o); slots.push(s); return s; };
 
 function startHome() {
-  const doors = $$('.door'), shoes = doors.map(d => add($('.slot', d), d.dataset.shoe, { ry: -.72, rx: .3 }));
+  const doors = $$('.door'), shoes = doors.map(d => add($('.slot', d), d.dataset.shoe, { ry: -.72, rx: .3, wide: innerWidth > 820 ? 1 : 1.5 }));
   const open = i => doors.forEach((d, k) => {
     d.classList.toggle('on', k === i);
     k === i ? shoes[k].turn(-.3, .12, 1.02) : shoes[k].turn(-.95, .3, .96);
@@ -159,6 +159,9 @@ function startHome() {
     const r = peek.getBoundingClientRect(), q = Math.max(0, Math.min(1, -r.top / (r.height - innerHeight)));
     road.scrollLeft = q * (road.scrollWidth - road.clientWidth);
   };
+  // Load the big shoe before it is needed, so scrolling to it never stutters.
+  const mine = big;
+  setTimeout(() => peek.isConnected && !navigator.connection?.saveData && !mine.group && mine.show('ghost-lava'), 2600);
   const flag = $('.flag'), shoe = add($('.slot', flag), 'shadow-red', { speed: 5, ry: -.5 }), words = $$('.disp span', flag);
   onScroll = () => {
     const r = flag.getBoundingClientRect(), q = Math.max(0, Math.min(1, -r.top / (r.height - innerHeight)));

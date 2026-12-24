@@ -19,16 +19,9 @@ const dots = c => c.shoe.colourways.map(o =>
 
 const DOORS = { running: ['pure-fern', '#f7f7f5'], basketball: ['shadow-red', '#efefec'], training: ['oly', '#e6e6e2'] };
 
-// The page ends on the name, with a shoe standing on its low letters.
-const LAST = 'blur-yellow';
 export const footer = () => `<footer>
-  <div class="notes">
-    <p><b>A demo store.</b> Prices, stock, new drops and reviews are samples. Naira is a sample ₦1,500 to $1. No order is real.</p>
-    <p><b>Sizes.</b> Life-size lengths are estimated from the foot each size fits. <button class="lnk" data-guide>Size guide</button></p>
-    <p><b>Credits.</b> Not linked to the brands shown; their names belong to them. Shoe scans by Google Research, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, resized and relit.</p>
-  </div>
-  <div class="sign"><p class="disp" aria-hidden="true"><svg class="o" viewBox="0 0 260 200" aria-hidden="true"><path fill-rule="evenodd" d="M130 0C226 0 260 28 260 100S226 200 130 200S0 172 0 100S34 0 130 0ZM105 77C126 74 138 45 174 44C207 43 226 66 225 95C224 131 198 153 164 152C140 151 126 138 101 137ZM89 77C66 71 35 77 34 107C33 139 62 145 85 138Z"/></svg>dogwu <span>Kicks</span></p>
-    <a href="#${byId(LAST).link}" aria-label="See the ${byId(LAST).shoe.brand} ${byId(LAST).shoe.name}">${photo(LAST, 'side', true)}</a></div></footer>`;
+  <p>Demo store: prices, stock, new drops and reviews are samples, ₦1,500 to $1 is a sample rate, and no order is real. Life-size lengths are estimates. Not linked to the brands shown. Shoe scans by Google Research, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, resized and relit.</p>
+  <button data-guide>Size guide</button></footer>`;
 
 const tile = (c, span, i) => `<article class="tile ${span}" data-id="${c.id}">
   <a class="open" href="#${c.link}" aria-label="${c.shoe.brand} ${c.shoe.name}, ${c.name}"><span class="pic slot">${photo(c.id, 'side', i > 5)}${photo(c.id, 'quarter', true)}</span></a>

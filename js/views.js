@@ -1,6 +1,7 @@
 // The HTML of every screen. Nothing here changes state.
 import { SPORTS, WALLS, SIZES, COLOURS, SHOES, COLOURWAYS, FLAGSHIP, byId } from './catalog.js';
 import { money, browse, layout, inStock, soldOut, pairs, subtotal, total, rating, FIELDS, DELIVERY, MOST } from './logic.js';
+import { shoeLength, heel, CARD } from './life.js';
 import { S } from './state.js';
 
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -46,6 +47,7 @@ export function home() {
     <p class="say">New this week. ${FLAGSHIP.shoe.line}</p>
     <a class="btn" href="#${FLAGSHIP.link}">See it up close, ${cash(FLAGSHIP.shoe.usd)}</a>
   </div></section>
+  ${peek()}
   <section class="fresh"><div class="head"><h2 class="disp">New drops</h2><a class="lnk" href="#new-drops">See all ${browse('new-drops').length}</a></div>
     <div class="wall">${fresh.map(c => tile(c, 's3', 9)).join('')}</div></section>${footer()}`;
 }
@@ -74,6 +76,7 @@ export const shop = () => `<section class="shop"><div class="head"><h1 class="di
   ${S.wall === 'all-shoes' ? '' : `<p class="all"><a class="lnk" href="#all-shoes">See all ${COLOURWAYS.length} colourways</a></p>`}</section>${footer()}`;
 
 /* ---- one shoe ---- */
+export const lifeLink = c => c.link + '-life-size';
 export const sizeButtons = c => SIZES.map(s => {
   const gone = !inStock(c, s.us);
   return `<button data-size="${s.us}" aria-pressed="${S.size === s.us && !gone}" aria-label="${sizeName(s.us)}${gone ? ', sold out' : ''}" ${gone ? 'disabled' : ''}>${s[S.system]}</button>`;
@@ -104,6 +107,7 @@ export function product() {
     <h1 class="disp" tabindex="-1" style="--fit:${fit(shoe.name, 60)}cqw;--fitphone:${fit(shoe.name, 90)}cqw">${shoe.name}</h1>
     <div class="slot" role="img" aria-label="${shoe.name} in 3D. Use the left and right arrow keys to turn it.">${photo(c.id)}</div>
     <p class="hint mut">Loading the 3D shoe</p>
+    <a class="real" href="#${lifeLink(c)}">See it life size</a>
     <div class="hop"><a href="#${S.wall}">Back to the wall</a><button data-next>Next shoe</button></div>
     <div class="card">
       <div class="row"><span>${shoe.brand}</span>${cash(shoe.usd)}</div>
@@ -117,6 +121,42 @@ export function product() {
   ${reviews(shoe)}
   <section class="fresh"><div class="head"><h2 class="disp">Keep looking</h2><a class="lnk" href="#${shoe.sport}">All ${WALLS[shoe.sport].toLowerCase()}</a></div><div class="wall three">${more.map(m => tile(m, 's2', 9)).join('')}</div></section>${footer()}`;
 }
+
+/* ---- a shoe at its real size ---- */
+const cm = mm => (mm / 10).toFixed(1).replace('.0', '');
+export const sizeOf = us => SIZES.find(s => s.us === us);
+export const lengthLine = s => `About ${cm(shoeLength(s))} cm long`;
+const LONGEST = shoeLength(SIZES.at(-1));
+
+// The shoe, a ruler in real centimetres and the foot it fits. --mm is set by the page.
+const ground = (c, s, lazy) => `<div class="track" style="--longest:${LONGEST};--long:${shoeLength(s)};--foot:${s.cm * 10};--tall:${c.shoe.sport === 'basketball' ? .13 : .23}">
+  <div class="slot">${photo(c.id, 'side', lazy)}</div>
+  <div class="rule" aria-hidden="true"><i class="toes" style="left:calc(var(--mm) * ${heel})"><u>${s.cm} cm foot</u></i>${[0, 5, 10, 15, 20, 25, 30, 35].map(n => `<b style="left:calc(var(--mm) * ${n * 10})">${n}${n ? '' : ' cm'}</b>`).join('')}</div></div>`;
+
+export const life = () => {
+  const c = S.c, s = sizeOf(S.size);
+  return `<section class="life" aria-label="${c.shoe.name} at life size">
+    <div class="lifetop"><div class="chips"><a class="real" href="#${c.link}">Back to the shoe</a><p class="long">${lengthLine(s)}</p><button data-match></button></div>
+      <h1 class="disp" tabindex="-1">${sizeName(s.us)}</h1></div>
+    <div class="ground" tabindex="0" role="img" aria-label="${c.shoe.name} drawn at its real size above a ruler">${ground(c, s)}</div>
+    <div class="lifebar"><div class="flip" role="group" aria-label="View"><button data-flip="side" aria-pressed="true">Side</button><button data-flip="top" aria-pressed="false">Top</button></div>
+      <div class="sizes" role="group" aria-label="Size">${sizeButtons(c)}</div><p class="note sr" role="status"></p>
+      <div class="systems" role="group" aria-label="Size system">${['us', 'uk', 'eu'].map(k => `<button data-system="${k}" aria-pressed="${S.system === k}">${k.toUpperCase()}</button>`).join('')}</div>
+      <button class="btn" data-add>${buyLabel(c)}</button></div></section>`;
+};
+
+// On the home page one shoe walks in at its real size, over the words.
+const peek = () => {
+  const c = byId('ghost-lava'), s = sizeOf(10);
+  return `<section class="peek"><div class="pin"><h2 class="disp">Life size</h2><div class="ground">${ground(c, s, true)}</div>
+    <div class="ask"><p>A US 10 at its real size, or very near it. Hold your own shoe up to the screen.</p><a class="btn" href="#${lifeLink(c)}">Try your size</a></div></div></section>`;
+};
+
+export const match = tall => `<div class="top"><h2 class="disp">Match your screen</h2><button class="lnk" data-shut>Cancel</button></div>
+  <p>Hold any bank card flat against the black one. Slide until the ${tall ? 'sides' : 'left and right edges'} line up.</p>
+  <div class="cardroom"><div class="plate" style="width:calc(var(--mm) * ${CARD[tall ? 1 : 0]});aspect-ratio:${tall ? CARD[1] / CARD[0] : CARD[0] / CARD[1]}"><i></i></div></div>
+  <input type="range" id="match-size" aria-label="Card size" min="2.6" max="9" step="0.01">
+  <div class="acts"><button class="btn" data-matched>They line up</button><p class="mut">Bank cards are the same size everywhere. Nothing is scanned.</p></div>`;
 
 /* ---- bag ---- */
 const lines = (bag, edit) => `<ul class="lines">${bag.map((l, i) => {

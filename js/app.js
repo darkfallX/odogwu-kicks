@@ -2,12 +2,13 @@
 // button and opening in a new tab all work.
 import { WALLS, SIZES, byId, byLink } from './catalog.js';
 import { money, addToBag, setQty, pairs, check, sizeFor, inStock, browse, FIELDS } from './logic.js';
+import { scale, remember, shoeLength } from './life.js';
 import { S, recall, recallVisit, save, isOurs } from './state.js';
 import { Slot, still } from './stage.js';
 import * as V from './views.js';
 
 const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
-const main = $('#main'), rail = $('#rail'), bagBox = $('#bag'), guideBox = $('#guide');
+const main = $('#main'), rail = $('#rail'), bagBox = $('#bag'), guideBox = $('#guide'), matchBox = $('#match');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let slots = [], stage = null, onScroll = null, carry = 0;
 
@@ -29,7 +30,7 @@ async function move(kind, update, before, after) {
 }
 
 /* ---- links ---- */
-const VIEWS = { home: V.home, shop: V.shop, product: V.product, checkout: V.checkout, order: V.order, lost: V.lost };
+const VIEWS = { home: V.home, shop: V.shop, product: V.product, life: V.life, checkout: V.checkout, order: V.order, lost: V.lost };
 
 function read(link) {
   if (!link || link === 'home') return { view: 'home' };
@@ -37,8 +38,8 @@ function read(link) {
   const step = V.STEPS.findIndex(s => s[0] === link);
   if (step >= 0) return { view: 'checkout', step };
   if (link === 'order') return { view: 'order' };
-  const c = byLink(link);
-  return c ? { view: 'product', c } : { view: 'lost' };
+  const big = link.endsWith('-life-size'), c = byLink(big ? link.slice(0, -10) : link);
+  return c ? { view: big ? 'life' : 'product', c } : { view: 'lost' };
 }
 const here = () => location.hash.slice(1);
 const swapLink = link => { try { history.replaceState(null, '', '#' + link); } catch { location.replace('#' + link); } };
@@ -60,6 +61,7 @@ async function go() {
     now = link;
     if (to.wall && to.wall !== S.wall) { S.wall = to.wall; S.colour = null; }
     if (to.c) { S.c = to.c; if (!inStock(to.c, S.size)) S.size = S.sizeOnly && inStock(to.c, S.sizeOnly) ? S.sizeOnly : null; }
+    if (to.view === 'life' && !S.size) S.size = [10, 9.5, 10.5, 9, 11].find(us => inStock(to.c, us));
     if (to.step != null) S.step = to.step;
     S.view = to.view;
     paint();
@@ -78,6 +80,12 @@ async function go() {
     return move('door', apply,
       () => { mark(el, 'panel'); mark($('.slot', el), 'shoe'); mark($('.disp', el), 'word'); },
       () => { const t = $('.tile', main); mark(t, 'panel'); mark(t && $('.slot', t), 'shoe'); mark($('h1', main), 'word'); });
+  }
+  if (to.view === 'life' || from.view === 'life') {
+    // The shoe grows to its real size, and back.
+    const big = () => mark($('.life .slot, .stage .slot', main), 'shoe');
+    carry = from.view === 'life' ? 0 : carry;
+    return move(to.view === 'life' ? 'open' : 'close', apply, big, big);
   }
   if (to.view === 'product' && from.view !== 'product') {
     const t = el?.closest('.tile') || (el?.closest('.flag') ? $('.pin', main) : tileOf(to.c));
@@ -118,12 +126,13 @@ function paint() {
   main.classList.toggle('first', !document.body.dataset.view);
   main.innerHTML = VIEWS[S.view]();
   document.body.dataset.view = S.view;
-  const title = S.view === 'shop' ? WALLS[S.wall] : S.view === 'product' ? S.c.shoe.name : TITLES[S.view];
+  const title = S.view === 'shop' ? WALLS[S.wall] : S.view === 'product' ? S.c.shoe.name : S.view === 'life' ? `${S.c.shoe.name}, life size` : TITLES[S.view];
   document.title = S.view === 'home' ? title : `${title}, Odogwu Kicks`;
   for (const a of $$('nav a', rail)) here() === a.hash.slice(1) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   if (S.view === 'home') startHome();
   if (S.view === 'shop') startWall();
   if (S.view === 'product') startStage();
+  if (S.view === 'life') startLife();
   if (S.view === 'order' && S.order) add($('.thanks .slot'), S.order.bag[0].id, { idle: .5, ry: -.5, drag: true });
 }
 const add = (el, id, o) => { const s = new Slot(el, id, o); slots.push(s); return s; };
@@ -144,9 +153,16 @@ function startHome() {
       shoes[i].turn(-.3 + ((e.clientX - r.left) / r.width - .5) * 1.3, .12 + ((e.clientY - r.top) / r.height - .5) * .25);
     });
   });
+  showLife('ghost-lava', 10);
+  const peek = $('.peek'), road = $('.ground', peek);
+  const walk = () => {
+    const r = peek.getBoundingClientRect(), q = Math.max(0, Math.min(1, -r.top / (r.height - innerHeight)));
+    road.scrollLeft = q * (road.scrollWidth - road.clientWidth);
+  };
   const flag = $('.flag'), shoe = add($('.slot', flag), 'shadow-red', { speed: 5, ry: -.5 }), words = $$('.disp span', flag);
   onScroll = () => {
     const r = flag.getBoundingClientRect(), q = Math.max(0, Math.min(1, -r.top / (r.height - innerHeight)));
+    walk();
     if (r.top > innerHeight || r.bottom < 0) return;
     shoe.turn(-.5 + q * 6.9, .1 + Math.sin(q * Math.PI) * .5);
     if (!still) words.forEach((w, i) => w.style.transform = `translateX(${(q - .5) * (i ? 9 : -9)}vw)`);
@@ -172,6 +188,48 @@ function startStage() {
     setTimeout(() => !el.classList.contains('used') && mine.turn(-.5, .2), 900);
   });
 }
+
+/* ---- real sizes ---- */
+const ruler = () => ({ width: screen.width, height: screen.height, ratio: devicePixelRatio || 1, touch: matchMedia('(pointer: coarse)').matches });
+let big = null;                // the shoe now drawn at life size
+
+function measure() {
+  const { perMm, matched } = scale(S.screen, ruler());
+  document.documentElement.style.setProperty('--mm', perMm + 'px');
+  const say = $('.life [data-match]');
+  if (say) say.textContent = matched ? 'Exact on this screen' : 'Make it exact';
+  if (big && !big.gone) { big.flat.unit = perMm * shoeLength(V.sizeOf(13)); big.turn(big.toRy); }
+  return perMm;
+}
+function showLife(id, us) {
+  const el = $('.track .slot', main), left = parseFloat(getComputedStyle($('.rule', main)).left) || 0;
+  const fits = shoeLength(V.sizeOf(us)) / shoeLength(V.sizeOf(13));
+  big = add(el, id, { rx: .035, ry: 0, zoom: fits, flat: { unit: 1, left, base: 26 }, onFail: () => $('.flip', main)?.remove() });
+  measure();
+}
+const startLife = () => showLife(S.c.id, S.size);
+function resizeLife() {
+  const s = V.sizeOf(S.size), t = $('.track', main);
+  $('.life h1').textContent = V.sizeName(S.size);
+  $('.long').textContent = V.lengthLine(s);
+  t.style.setProperty('--long', shoeLength(s));
+  t.style.setProperty('--foot', s.cm * 10);
+  $('.toes u').textContent = s.cm + ' cm foot';
+  if (big && !big.gone) big.turn(0, big.toRx, shoeLength(s) / shoeLength(V.sizeOf(13)));
+}
+function flip(to) {
+  $$('.flip button').forEach(b => b.setAttribute('aria-pressed', b.dataset.flip === to));
+  big.turn(0, to === 'top' ? 1.55 : .035);
+}
+function openMatch() {
+  const start = measure();
+  matchBox.innerHTML = V.match(innerWidth < 560);
+  matchBox.showModal();
+  $('#match-size').value = start;
+  $('#match-size').focus();
+}
+matchBox.addEventListener('input', e => document.documentElement.style.setProperty('--mm', e.target.value + 'px'));
+matchBox.addEventListener('close', measure);
 
 /* ---- small updates that keep the screen in place ---- */
 const relabel = () => {
@@ -298,8 +356,12 @@ addEventListener('click', e => {
   }
   else if ('clear' in d) filter({ colour: null, sizeOnly: null }, '#main h1');
   else if (d.way) { const c = byId(d.way), t = b.closest('.tile'); t ? recolourTile(t, c) : c !== S.c && recolour(c); }
-  else if (d.size) { S.size = +d.size; paintBuy(); $('.note').textContent = ''; $(`[data-size="${S.size}"]`).focus({ preventScroll: true }); }
-  else if (d.system) { S.system = d.system; save(); paintBuy(); }
+  else if (d.size) { S.size = +d.size; paintBuy(); $('.note').textContent = ''; $(`[data-size="${S.size}"]`).focus({ preventScroll: true }); if (S.view === 'life') resizeLife(); }
+  else if (d.system) { S.system = d.system; save(); paintBuy(); if (S.view === 'life') resizeLife(); }
+  else if (d.flip) flip(d.flip);
+  else if ('match' in d) openMatch();
+  else if ('shut' in d) matchBox.close();
+  else if ('matched' in d) { S.screen = remember(+$('#match-size').value, ruler()); save(); matchBox.close(); }
   else if ('add' in d) addPair();
   else if ('next' in d) {
     const list = browse(S.wall, { colour: S.colour, size: S.sizeOnly, sort: S.sort }), at = list.indexOf(S.c);
@@ -352,7 +414,8 @@ main.addEventListener('input', e => {
   if (id === 'by-size') filter({ sizeOnly: +value || null });
   if (id === 'by-sort') filter({ sort: value });
 });
-addEventListener('keydown', e => { if (e.key === 'Escape' && !guideBox.open) openBag(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !guideBox.open && !matchBox.open) openBag(false); });
+addEventListener('resize', () => measure());
 addEventListener('scroll', () => onScroll?.(), { passive: true });
 addEventListener('hashchange', go);
 addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.parentNode.classList.add('nopic'); }, true);

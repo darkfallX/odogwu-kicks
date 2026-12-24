@@ -430,7 +430,7 @@ footer :focus-visible { outline-color: #fff; }
   .three { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 62vw; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-right: -10px; }
   .three .tile { grid-column: auto; scroll-snap-align: start; }
 
-  .stage { height: auto; min-height: 0; display: flex; flex-direction: column; padding-top: calc(var(--top) + 20px); overflow: visible; }
+  .stage { height: auto; min-height: 0; display: flex; flex-direction: column; padding-top: calc(var(--top) + 20px); overflow: visible; overflow-x: clip; }
   .stage h1 { position: static; padding: 0 18px; font-size: min(var(--fitphone), 13.4cqw); max-width: none; }
   .stage .slot { position: relative; inset: auto; height: 40dvh; }
   .hint { position: static; padding: 0 18px 10px; }

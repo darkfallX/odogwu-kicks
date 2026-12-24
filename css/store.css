@@ -315,6 +315,13 @@ footer :focus-visible { outline-color: #fff; }
   .fit { grid-column: 1 / -1; }
 }
 
+/* Short laptop screens: the whole rail stays in view */
+@media (min-width: 821px) and (max-height: 700px) {
+  #rail { padding-block: 16px; }
+  #rail nav { margin-top: 20px; }
+  .paint { margin-top: 10px; }
+}
+
 /* Landscape tablets: the shoe sits beside the buy card, not under it */
 @media (min-width: 821px) and (max-width: 1100px) and (max-height: 900px) {
   .stage .slot { inset: 16% 384px 6% 0; }

@@ -20,7 +20,7 @@ Open http://localhost:4330.
 npm test
 ```
 
-The tests cover links and image files, filters, the wall layout, the bag, the checkout form and the size advice.
+The tests cover links and image files, filters, the wall layout, the bag, the checkout form, the size advice and the life-size measurements.
 
 ## What is where
 
@@ -28,7 +28,8 @@ The tests cover links and image files, filters, the wall layout, the bag, the ch
 |---|---|
 | `js/catalog.js` | Shoes, colourways, sizes, prices and sample reviews |
 | `js/logic.js` | Filters, wall layout, bag, prices and form checks |
-| `js/stage.js` | The 3D shoes, with photos as the fallback |
+| `js/stage.js` | The 3D shoes, their light and shadows, with photos as the fallback |
+| `js/life.js` | Real shoe lengths and matching the screen to a bank card |
 | `js/views.js` | The markup for every screen |
 | `js/app.js` | Links, movement between screens and events |
 | `css/store.css` | All styles |

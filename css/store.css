@@ -209,7 +209,7 @@ select { min-height: 44px; margin-left: 4px; padding: 0 26px 0 2px; border: 0; b
 .ground { flex: 1; min-height: 0; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; position: relative; }
 .ground:focus-visible { outline-offset: -6px; }
 .track { position: relative; height: 100%; width: calc(var(--mm) * (var(--longest) + 45) + var(--side)); margin: 0 auto; }
-.track .slot { position: absolute; inset: 0 0 58px; overflow: hidden; mask: linear-gradient(#000 calc(100% - 18px), #0000), linear-gradient(to right, #0000, #000 var(--side) calc(100% - var(--mm) * 40), #0000); mask-composite: intersect; }
+.track .slot { position: absolute; inset: 0 0 58px; overflow: hidden; mask: linear-gradient(#000 calc(100% - 18px), #0000), linear-gradient(to right, #0000, #000 var(--side) calc(100% - var(--mm) * var(--fade, 40)), #0000); mask-composite: intersect; }
 .track .slot > img { --l: calc(var(--mm) * var(--long)); position: absolute; width: calc(var(--l) / .83); max-width: none; height: auto; left: calc(var(--side) - var(--l) * .102); bottom: calc(26px - var(--l) * var(--tall)); }
 .rule { position: absolute; left: var(--side); bottom: 0; height: 58px; width: calc(var(--mm) * 350 + 1px); background: repeating-linear-gradient(to right, var(--ink) 0 1px, #0000 1px calc(var(--mm) * 10)) 0 0 / 100% 9px no-repeat, repeating-linear-gradient(to right, var(--ink) 0 1px, #0000 1px calc(var(--mm) * 50)) 0 0 / 100% 18px no-repeat; }
 .rule b { position: absolute; top: 22px; font-size: 14px; font-weight: 600; transform: translateX(-50%); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -441,6 +441,7 @@ footer :focus-visible { outline-color: #fff; }
   .chips > * + * { padding-right: 12px; }
   .life h1 { font-size: 15vw; padding: 0 8px; }
   .peek .ground { inset: 0 0 168px; }
+  .peek .track { --fade: 8; width: calc(var(--mm) * 327 + var(--side)); }
   .peek .disp { left: 18px; top: calc(var(--top) + 22px); font-size: 15vw; }
   .peek .ask { left: 18px; right: 18px; top: auto; bottom: 14px; width: auto; font-size: 16px; padding: 14px; z-index: 1; }
   .lifebar { flex-wrap: wrap; padding: 10px var(--side) calc(12px + env(safe-area-inset-bottom)); gap: 8px 12px; }

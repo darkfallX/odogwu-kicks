@@ -5,7 +5,7 @@
 export const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const slots = new Set(), cache = {};
-let T, renderer, scene, camera, shadow, sun, wall, started, broken = !!navigator.connection?.saveData;
+let T, renderer, scene, camera, ruler, shadow, sun, wall, started, broken = !!navigator.connection?.saveData;
 
 const script = src => new Promise((ok, no) => {
   document.head.append(Object.assign(document.createElement('script'), { src, onload: ok, onerror: no }));
@@ -21,6 +21,7 @@ const start = () => started ||= (async () => {
   renderer.domElement.addEventListener('webglcontextlost', giveUp);
   scene = new T.Scene();
   camera = new T.PerspectiveCamera(18, 1, .1, 30);
+  ruler = new T.OrthographicCamera(-1, 1, 1, -1, .1, 12);
   scene.add(new T.HemisphereLight(0xffffff, 0xcfcfcf, 2.5));
   const back = new T.DirectionalLight(0xffffff, .9);
   back.position.set(-2, 1.5, -2.5);
@@ -100,7 +101,7 @@ const load = id => cache[id] ||= (async () => {
   floor.renderOrder = -1;
   const group = new T.Group();
   group.add(shoe, floor);
-  group.userData.height = d.h;
+  group.userData = { height: d.h, width: d.w };
   group.visible = false;
   scene.add(group);
   return group;
@@ -135,9 +136,10 @@ if (!still) {
 }
 
 export class Slot {
+  // flat: { unit, left, base } in CSS pixels draws the shoe to measure, with no perspective.
   // ry, rx: turn and tilt. rest: the angle a colour change lands on. idle: slow spin speed.
-  constructor(el, id, { ry = 0, rx = .1, rest = ry, zoom = 1, idle = 0, drag = false, speed = 3.2, onFail } = {}) {
-    Object.assign(this, { el, id, rest, idle, speed, onFail, ry, rx, zoom, toRy: ry, toRx: rx, toZoom: zoom, seen: true, stale: true, lamp: still ? lamp : 1.3 });
+  constructor(el, id, { ry = 0, rx = .1, rest = ry, zoom = 1, idle = 0, drag = false, speed = 3.2, flat = null, onFail } = {}) {
+    Object.assign(this, { el, id, rest, idle, speed, flat, wide: flat ? 1 : WIDE, onFail, ry, rx, zoom, toRy: ry, toRx: rx, toZoom: zoom, seen: true, stale: true, lamp: still ? lamp : 1.3 });
     this.shown = new Promise(r => this.ready = r);
     slots.add(this);
     this.canvas = document.createElement('canvas');
@@ -145,7 +147,7 @@ export class Slot {
     this.pen = this.canvas.getContext('2d');
     el.append(this.canvas);
     this.size = new ResizeObserver(() => {
-      const w = el.offsetWidth * WIDE, h = el.offsetHeight;
+      const w = el.offsetWidth * this.wide, h = el.offsetHeight;
       if (!w || !h) return;
       const dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(MOST / (w * h)));
       this.canvas.width = Math.round(w * dpr);
@@ -257,6 +259,15 @@ export class Slot {
     this.group.rotation.y = this.ry;
     sun.position.set(this.lamp * 2.6, 1.5, 2.9);
     wall.visible = this.rx < 1;
+    const eye = this.flat ? this.measure(w, h) : this.frame(w, h);
+    renderer.render(scene, eye);
+    this.group.visible = false;
+    this.pen.clearRect(0, 0, w, h);
+    this.pen.drawImage(renderer.domElement, 0, renderer.domElement.height - h, w, h, 0, 0, w, h);
+    this.stale = false;
+  }
+
+  frame(w, h) {
     camera.aspect = w / h;
     // Same framing as a 4:3 photo with object-fit: contain, so photo and 3D line up.
     const reach = 2 * Math.tan(camera.fov * Math.PI / 360);
@@ -265,11 +276,21 @@ export class Slot {
     camera.position.set(0, mid + Math.sin(this.rx) * d, Math.cos(this.rx) * d);
     camera.lookAt(0, mid, 0);
     camera.updateProjectionMatrix();
-    renderer.render(scene, camera);
-    this.group.visible = false;
-    this.pen.clearRect(0, 0, w, h);
-    this.pen.drawImage(renderer.domElement, 0, renderer.domElement.height - h, w, h, 0, 0, w, h);
-    this.stale = false;
+    return camera;
+  }
+
+  // The heel sits exactly `left` pixels in, and the shoe is exactly `unit` pixels long.
+  measure(w, h) {
+    const k = w / this.el.offsetWidth, { unit, left, base } = this.flat, px = unit * this.zoom * k;
+    const low = -this.group.userData.width / 2 * Math.sin(this.rx);
+    ruler.left = -.5 - left * k / px;
+    ruler.right = ruler.left + w / px;
+    ruler.bottom = low - base * k / px;
+    ruler.top = ruler.bottom + h / px;
+    ruler.position.set(0, Math.sin(this.rx) * 4, Math.cos(this.rx) * 4);
+    ruler.lookAt(0, 0, 0);
+    ruler.updateProjectionMatrix();
+    return ruler;
   }
 
   stop() {

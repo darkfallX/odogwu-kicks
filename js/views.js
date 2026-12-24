@@ -59,7 +59,7 @@ export { colourDots };
 
 export function tiles() {
   const list = browse(S.wall, { colour: S.colour, size: S.sizeOnly, sort: S.sort }), spans = layout(list.length);
-  if (!list.length) return `<div class="none"><p>No ${S.wall === 'all-shoes' ? 'shoes' : WALLS[S.wall].toLowerCase() + (S.wall === 'new-drops' ? '' : ' shoes')}${S.colour ? ` in ${COLOURS[S.colour][0].toLowerCase()}` : ''}${S.sizeOnly ? ` in ${sizeName(S.sizeOnly)}` : ''} right now.</p><button class="btn" data-clear>Show them all</button></div>`;
+  if (!list.length) return `<div class="none"><p>No ${[S.colour && COLOURS[S.colour][0].toLowerCase(), S.wall === 'all-shoes' ? 'shoes' : S.wall === 'new-drops' ? 'new drops' : WALLS[S.wall].toLowerCase() + ' shoes'].filter(Boolean).join(' ')}${S.sizeOnly ? ` in ${sizeName(S.sizeOnly)}` : ''} right now.</p><button class="btn" data-clear>Show them all</button></div>`;
   const odd = spans[0] === 'lead' && list.length % 2 === 0; // on phones the last tile fills its row
   return `<div class="wall">${list.map((c, i) => tile(c, spans[i] + (odd && i === list.length - 1 ? ' tail' : ''), i)).join('')}</div>`;
 }

@@ -129,7 +129,7 @@ export const lengthLine = s => `About ${cm(shoeLength(s))} cm long`;
 const LONGEST = shoeLength(SIZES.at(-1));
 
 // The shoe, a ruler in real centimetres and the foot it fits. --mm is set by the page.
-const ground = (c, s, lazy) => `<div class="track" style="--longest:${LONGEST};--long:${shoeLength(s)};--foot:${s.cm * 10};--tall:${c.shoe.sport === 'basketball' ? .13 : .23}">
+const ground = (c, s, lazy) => `<div class="track" style="--longest:${LONGEST};--long:${shoeLength(s)};--foot:${s.cm * 10};--tall:${c.shoe.sport === 'basketball' ? .16 : .255}">
   <div class="slot">${photo(c.id, 'side', lazy)}</div>
   <div class="rule" aria-hidden="true"><i class="toes" style="left:calc(var(--mm) * ${heel})"><u>${s.cm} cm foot</u></i>${[0, 5, 10, 15, 20, 25, 30, 35].map(n => `<b style="left:calc(var(--mm) * ${n * 10})">${n}${n ? '' : ' cm'}</b>`).join('')}</div></div>`;
 

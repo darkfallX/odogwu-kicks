@@ -211,7 +211,7 @@ select { min-height: 44px; margin-left: 4px; padding: 0 26px 0 2px; border: 0; b
 .track { position: relative; height: 100%; width: calc(var(--mm) * (var(--longest) + 45) + var(--side)); margin: 0 auto; }
 .track .slot { position: absolute; inset: 0 0 58px; overflow: hidden; mask: linear-gradient(#000 calc(100% - 18px), #0000), linear-gradient(to right, #0000, #000 var(--side) calc(100% - var(--mm) * 40), #0000); mask-composite: intersect; }
 .track .slot > canvas { left: 0; width: 100%; }
-.track .slot > img { --l: calc(var(--mm) * var(--long)); position: absolute; width: calc(var(--l) / .88); max-width: none; height: auto; left: calc(var(--side) - var(--l) * .068); bottom: calc(26px - var(--l) * var(--tall)); }
+.track .slot > img { --l: calc(var(--mm) * var(--long)); position: absolute; width: calc(var(--l) / .83); max-width: none; height: auto; left: calc(var(--side) - var(--l) * .102); bottom: calc(26px - var(--l) * var(--tall)); }
 .rule { position: absolute; left: var(--side); bottom: 0; height: 58px; width: calc(var(--mm) * 350 + 1px); background: repeating-linear-gradient(to right, var(--ink) 0 1px, #0000 1px calc(var(--mm) * 10)) 0 0 / 100% 9px no-repeat, repeating-linear-gradient(to right, var(--ink) 0 1px, #0000 1px calc(var(--mm) * 50)) 0 0 / 100% 18px no-repeat; }
 .rule b { position: absolute; top: 22px; font-size: 14px; font-weight: 600; transform: translateX(-50%); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rule b:nth-of-type(1) { transform: none; }
@@ -221,7 +221,7 @@ select { min-height: 44px; margin-left: 4px; padding: 0 26px 0 2px; border: 0; b
 .peek .track { margin: 0 0 0 calc(58% - 132px); }
 .peek .ground { background: none; }
 .peek .ground { position: absolute; inset: 0 0 24px; overflow: hidden; }
-.peek .disp { position: absolute; left: clamp(20px, 3vw, 48px); top: clamp(20px, 3vw, 48px); font-size: calc((100vw - var(--rail)) * .12); }
+.peek .disp { position: absolute; left: clamp(20px, 3vw, 48px); top: clamp(20px, 3vw, 48px); font-size: calc((100vw - var(--rail)) * .108); }
 .peek .ask { position: absolute; right: clamp(20px, 3vw, 48px); top: clamp(24px, 3.4vw, 56px); width: 270px; display: grid; gap: 14px; font-size: 17px; background: #fff; border-radius: 10px; padding: 20px; }
 .lifebar { background: #fff; padding: 12px var(--side); display: flex; align-items: center; gap: 12px 22px; }
 .lifebar .sizes { display: flex; flex: 1; gap: 6px; max-width: 760px; }
@@ -470,6 +470,15 @@ footer :focus-visible { outline-color: #fff; }
   .foot nav { grid-template-columns: 1fr 1fr; }
 }
 @media (min-width: 821px) { summary { pointer-events: none; } }
+@media (max-width: 1180px) { .lifebar .systems { display: none; } }
+@media (max-height: 500px) {
+  .life { min-height: 300px; }
+  .lifetop { position: absolute; flex-direction: row; padding: 10px 18px 0 10px; }
+  .life h1 { font-size: 44px; }
+  .lifebar { flex-wrap: nowrap; padding-block: 6px; }
+  .lifebar .sizes { order: 0; flex: 1 1 0; margin: 0; padding: 2px; overflow-x: auto; }
+  .lifebar .btn { flex: none; min-height: 46px; }
+}
 @media (max-width: 480px) {
   #delivery { grid-template-columns: 1fr; }
   .left .btn, .card .btn, .slip .btn { width: 100%; }

@@ -1,0 +1,258 @@
+// The 3D shoes. One WebGL renderer draws every shoe and copies the picture into a
+// small canvas on the page. The photo underneath stays until the 3D shoe is ready,
+// and simply stays for good if 3D cannot run.
+
+export const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const slots = new Set(), cache = {};
+let T, renderer, scene, camera, shadow, started, broken = !!navigator.connection?.saveData;
+
+const script = src => new Promise((ok, no) => {
+  document.head.append(Object.assign(document.createElement('script'), { src, onload: ok, onerror: no }));
+});
+
+const start = () => started ||= (async () => {
+  if (broken) throw new Error('3D is off');
+  await script('vendor/three.min.js');
+  T = window.THREE;
+  renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  renderer.setClearColor(0, 0);
+  renderer.domElement.addEventListener('webglcontextlost', giveUp);
+  scene = new T.Scene();
+  camera = new T.PerspectiveCamera(18, 1, .1, 30);
+  scene.add(new T.HemisphereLight(0xffffff, 0xcfcfcf, 2.5));
+  for (const [power, ...at] of [[1.7, 1.5, 3, 2.5], [.9, -2, 1.5, -2.5]]) {
+    const light = new T.DirectionalLight(0xffffff, power);
+    light.position.set(...at);
+    scene.add(light);
+  }
+  shadow = softShadow();
+})().catch(e => { broken = true; throw e; });
+
+function giveUp() {
+  broken = true;
+  for (const s of [...slots]) s.fail();
+}
+
+function softShadow() {
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = c.height = 256;
+  const g = x.createRadialGradient(128, 128, 0, 128, 128, 128);
+  for (const [at, a] of [[0, .62], [.45, .3], [.8, .05], [1, 0]]) g.addColorStop(at, `rgba(0,0,0,${a})`);
+  x.fillStyle = g;
+  x.fillRect(0, 0, 256, 256);
+  return new T.CanvasTexture(c);
+}
+
+const bytes = text => Uint8Array.from(atob(text), c => c.charCodeAt(0)).buffer;
+
+const load = id => cache[id] ||= (async () => {
+  await start();
+  const [d, map] = await Promise.all([
+    fetch(`shoes/${id}.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+    new T.TextureLoader().loadAsync(`shoes/${id}.jpg`)
+  ]);
+  map.colorSpace = T.SRGBColorSpace;
+  map.anisotropy = 8;
+  const geo = new T.BufferGeometry(), attr = (a, n) => new T.BufferAttribute(a, n, true);
+  geo.setAttribute('position', attr(new Int16Array(bytes(d.p)), 3));
+  geo.setAttribute('normal', attr(new Int8Array(bytes(d.n)), 3));
+  geo.setAttribute('uv', attr(new Uint16Array(bytes(d.u)), 2));
+  geo.setIndex(new T.BufferAttribute(new Uint16Array(bytes(d.i)), 1));
+  const shoe = new T.Mesh(geo, new T.MeshStandardMaterial({ map, roughness: .78, metalness: 0, side: T.DoubleSide }));
+  shoe.scale.setScalar(32767 / 32000);
+  const floor = new T.Mesh(new T.PlaneGeometry(1.12, d.w * 1.6),
+    new T.MeshBasicMaterial({ map: shadow, transparent: true, depthWrite: false, opacity: .8 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -.004;
+  floor.renderOrder = -1;
+  const group = new T.Group();
+  group.add(shoe, floor);
+  group.userData.height = d.h;
+  group.visible = false;
+  scene.add(group);
+  return group;
+})().catch(e => { delete cache[id]; throw e; });
+
+// Keep memory low on phones: forget shoes that no slot is showing.
+function trim() {
+  for (const id of Object.keys(cache)) {
+    if (Object.keys(cache).length < 7) return;
+    if ([...slots].some(s => s.id === id || s.spin?.id === id)) continue;
+    const old = cache[id];
+    delete cache[id];
+    old.then(group => {
+      if ([...slots].some(s => s.group === group)) return;
+      scene.remove(group);
+      const { geometry, material } = group.children[0];
+      geometry.dispose(); material.map.dispose(); material.dispose();
+    }, () => {});
+  }
+}
+
+const ease = x => x < .5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2;
+const FULL = Math.PI * 2;
+
+export class Slot {
+  // ry, rx: turn and tilt. rest: the angle a colour change lands on. idle: slow spin speed.
+  constructor(el, id, { ry = 0, rx = .1, rest = ry, zoom = 1, idle = 0, drag = false, speed = 3.2, onFail } = {}) {
+    Object.assign(this, { el, id, rest, idle, speed, onFail, ry, rx, zoom, toRy: ry, toRx: rx, toZoom: zoom, seen: true, stale: true });
+    this.shown = new Promise(r => this.ready = r);
+    slots.add(this);
+    this.canvas = document.createElement('canvas');
+    this.canvas.setAttribute('aria-hidden', 'true');
+    this.pen = this.canvas.getContext('2d');
+    el.append(this.canvas);
+    this.size = new ResizeObserver(() => {
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      if (!el.offsetWidth) return;
+      this.canvas.width = Math.round(el.offsetWidth * dpr);
+      this.canvas.height = Math.round(el.offsetHeight * dpr);
+      if (this.group) this.paint();
+    });
+    this.size.observe(el);
+    this.watch = new IntersectionObserver(list => {
+      this.seen = list.at(-1).isIntersecting;
+      if (this.seen && !this.group) this.show(this.id);
+      wake();
+    }, { rootMargin: '100px 25%' });
+    this.watch.observe(el);
+    if (drag) this.hold();
+  }
+
+  async show(id, spin) {
+    this.id = id;
+    try {
+      const group = await load(id);
+      if (this.id !== id || this.gone) return;
+      if (spin && this.group && !still) {
+        const to = Math.round((this.toRy - this.rest) / FULL) * FULL + this.rest + FULL;
+        this.spin = { t: 0, from: this.ry, to, group };
+      } else {
+        this.group = group;
+        this.paint();
+        this.el.classList.add('on');
+        this.ready(true);
+      }
+      trim();
+      wake();
+    } catch { this.fail(); }
+  }
+
+  fail() {
+    if (this.gone) return;
+    this.stop();
+    this.el.classList.remove('on');
+    this.ready(false);
+    this.onFail?.();
+  }
+
+  turn(ry, rx = this.toRx, zoom = this.toZoom) {
+    Object.assign(this, { toRy: ry, toRx: rx, toZoom: zoom, stale: true });
+    if (still) Object.assign(this, { ry, rx, zoom });
+    wake();
+  }
+
+  hold() {
+    const { el } = this;
+    let from = null;
+    const touched = () => { this.idle = 0; el.classList.add('used'); };
+    el.classList.add('hold');
+    el.tabIndex = 0;
+    el.addEventListener('pointerdown', e => {
+      from = { x: e.clientX, y: e.clientY, ry: this.toRy, rx: this.toRx };
+      try { el.setPointerCapture(e.pointerId); } catch {}
+    });
+    el.addEventListener('pointermove', e => {
+      if (!from || this.gone) return;
+      touched();
+      this.spin = null;
+      this.turn(from.ry + (e.clientX - from.x) / el.offsetWidth * 5.2,
+        Math.max(-.1, Math.min(1.35, from.rx + (e.clientY - from.y) / 340)));
+    });
+    for (const end of ['pointerup', 'pointercancel']) el.addEventListener(end, () => from = null);
+    el.addEventListener('keydown', e => {
+      const by = { ArrowLeft: -.4, ArrowRight: .4 }[e.key];
+      if (!by || this.gone) return;
+      e.preventDefault();
+      touched();
+      this.turn(this.toRy + by);
+    });
+  }
+
+  step(dt) {
+    if (!this.group) return false;
+    if (this.spin) {
+      const s = this.spin;
+      s.t += dt / 1.5;
+      const at = ease(Math.min(1, s.t));
+      this.ry = this.toRy = s.from + (s.to - s.from) * at;
+      if (at > .5) this.group = s.group; // swap colours while the shoe is mid-turn
+      if (s.t >= 1) this.spin = null;
+      return true;
+    }
+    if (this.idle && !still) this.toRy += this.idle * dt;
+    const f = 1 - Math.exp(-dt * this.speed);
+    let moved = this.stale;
+    for (const [now, to] of [['ry', 'toRy'], ['rx', 'toRx'], ['zoom', 'toZoom']]) {
+      const gap = this[to] - this[now];
+      if (Math.abs(gap) > .0004) { this[now] += gap * f; moved = true; }
+    }
+    return moved;
+  }
+
+  paint() {
+    const { width: w, height: h } = this.canvas;
+    if (!w || !h || !this.group || broken) return;
+    const big = renderer.getSize(new T.Vector2());
+    if (big.x < w || big.y < h) renderer.setSize(Math.max(big.x, w), Math.max(big.y, h), false);
+    renderer.setViewport(0, 0, w, h);
+    renderer.setScissor(0, 0, w, h);
+    renderer.setScissorTest(true);
+    renderer.clear();
+    this.group.visible = true;
+    this.group.rotation.y = this.ry;
+    camera.aspect = w / h;
+    // Same framing as a 4:3 photo with object-fit: contain, so photo and 3D line up.
+    const reach = 2 * Math.tan(camera.fov * Math.PI / 360);
+    const d = Math.max(1 / camera.aspect, .75) / .88 / reach / this.zoom + .16;
+    const mid = this.group.userData.height * .47;
+    camera.position.set(0, mid + Math.sin(this.rx) * d, Math.cos(this.rx) * d);
+    camera.lookAt(0, mid, 0);
+    camera.updateProjectionMatrix();
+    renderer.render(scene, camera);
+    this.group.visible = false;
+    this.pen.clearRect(0, 0, w, h);
+    this.pen.drawImage(renderer.domElement, 0, renderer.domElement.height - h, w, h, 0, 0, w, h);
+    this.stale = false;
+  }
+
+  stop() {
+    if (this.gone) return;
+    this.gone = true;
+    slots.delete(this);
+    this.size.disconnect();
+    this.watch.disconnect();
+    this.canvas.remove();
+  }
+}
+
+let awake = false, last = 0;
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000 || .016);
+  last = now;
+  let busy = false;
+  for (const s of slots) {
+    if (!s.seen) continue;
+    if (s.step(dt)) { s.paint(); busy = true; }
+    if (s.idle && !still && s.group) busy = true;
+  }
+  if (busy) requestAnimationFrame(loop); else awake = false;
+}
+function wake() {
+  if (awake) return;
+  awake = true;
+  last = performance.now();
+  requestAnimationFrame(loop);
+}

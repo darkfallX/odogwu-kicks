@@ -138,7 +138,7 @@ export const PAY = {
   transfer: ['Bank transfer', 'A real store would show its account number here.'],
   door: ['Pay on delivery', 'Pay when the shoes reach you.']
 };
-const address = f => FIELDS.map(({ key }) => esc(f[key])).join('<br>');
+const address = f => FIELDS.map(({ key }) => esc(f?.[key])).join('<br>');
 
 const body = [
   () => `<form id="delivery" novalidate>${FIELDS.map(f => `<label class="field ${f.key}" for="f-${f.key}">${f.label}<input id="f-${f.key}" name="${f.key}" type="${f.type || 'text'}" autocomplete="${f.fill}" value="${esc(S.form[f.key])}" aria-describedby="e-${f.key}"><em id="e-${f.key}"></em></label>`).join('')}

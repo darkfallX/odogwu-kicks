@@ -37,7 +37,10 @@ nav a, .open, .door, .btn, .logo, .nm, .hop a { text-decoration: none; }
 /* Side rail; on phones a top line and a bottom bar */
 #rail { position: fixed; z-index: 30; inset: 0 auto 0 0; width: var(--rail); padding: 26px 24px; display: flex; flex-direction: column; background: #fff; overflow-y: auto; scrollbar-width: none; view-transition-name: rail; }
 .logo { font: 900 23px/.98 Archivo, 'Arial Black', Arial, sans-serif; font-stretch: 125%; letter-spacing: -.02em; }
-#rail nav { margin-top: clamp(28px, 8vh, 90px); display: grid; }
+/* The logo is a shoe print inside an O. In big lettering it is the O of the name. */
+.logo svg { display: block; height: 36px; margin-bottom: 12px; }
+.o { height: .72em; width: .936em; vertical-align: -.016em; margin-right: .045em; fill: currentColor; }
+#rail nav { margin-top: clamp(20px, 6vh, 72px); display: grid; }
 #rail nav a { display: flex; align-items: center; min-height: 44px; font-size: 17px; position: relative; transition: transform .7s var(--slow); }
 #rail nav a::before { content: ""; position: absolute; left: -24px; top: 50%; height: 2px; width: 0; background: var(--ink); transition: width .7s var(--slow); }
 #rail nav a:hover, #rail nav [aria-current] { transform: translateX(14px); }
@@ -387,7 +390,8 @@ footer :focus-visible { outline-color: #fff; }
   :root { --rail: 0px; --bar: calc(66px + env(safe-area-inset-bottom)); --top: 58px; }
   #rail { inset: auto 0 0; width: auto; height: var(--bar); flex-direction: row; align-items: center; padding: 0 6px env(safe-area-inset-bottom); border-top: 1px solid var(--line); overflow: visible; }
   #rail::before { content: ""; position: fixed; inset: 0 0 auto; height: var(--top); background: #fffffff2; }
-  .logo { position: fixed; left: 18px; top: 10px; font-size: 18px; }
+  .logo { position: fixed; left: 18px; top: 10px; font-size: 18px; display: flex; align-items: center; gap: 10px; }
+  .logo svg { height: 32px; margin: 0; }
   #rail nav { margin: 0; display: flex; flex: 1; }
   #rail nav a { flex: 1 1 auto; justify-content: center; min-height: 56px; font-size: 14px; }
   #rail nav a:last-child, #rail nav i, #rail nav a::before, .paint { display: none; }
@@ -480,9 +484,14 @@ footer :focus-visible { outline-color: #fff; }
   .lifebar .sizes { order: 0; flex: 1 1 0; margin: 0; padding: 2px; overflow-x: auto; }
   .lifebar .btn { flex: none; min-height: 46px; }
 }
+@media (max-width: 480px) {
+  .chips { font-size: 14px; padding-left: 10px; }
+  .chips .real { padding: 0 10px 0 2px; }
+  .chips > * + * { padding-right: 9px; white-space: nowrap; }
+}
 @media (max-width: 360px) {
   .chips { font-size: 13px; }
-  .chips .real { padding: 0 8px 0 10px; }
+  .chips .real { padding: 0 8px 0 2px; }
   .chips > * + * { padding-right: 8px; }
   #match .acts { flex-wrap: wrap; }
   .cardroom { height: 38dvh; }

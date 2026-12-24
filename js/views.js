@@ -20,7 +20,7 @@ const dots = c => c.shoe.colourways.map(o =>
 const DOORS = { running: ['pure-fern', '#f7f7f5'], basketball: ['shadow-red', '#efefec'], training: ['oly', '#e6e6e2'] };
 
 export const footer = () => `<footer>
-  <p class="disp" aria-hidden="true">Odogwu Kicks</p>
+  <p class="disp" aria-hidden="true"><svg class="o" viewBox="0 0 260 200" aria-hidden="true"><path fill-rule="evenodd" d="M130 0C226 0 260 28 260 100S226 200 130 200S0 172 0 100S34 0 130 0ZM105 77C126 74 138 45 174 44C207 43 226 66 225 95C224 131 198 153 164 152C140 151 126 138 101 137ZM89 77C66 71 35 77 34 107C33 139 62 145 85 138Z"/></svg>dogwu Kicks</p>
   <div class="foot">
     <nav aria-label="Footer">${Object.entries(WALLS).map(([k, n]) => `<a href="#${k}">${n}</a>`).join('')}<button data-guide>Size guide</button></nav>
     <p>This is a demo store. Prices, stock, new-drop labels and reviews are samples, naira uses a sample rate of ₦1,500 to $1, and no order is real. Life-size lengths are estimated from the foot each size fits. Odogwu Kicks is not linked to the brands shown; their names belong to them. Shoe scans by Google Research, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, resized and relit.</p>

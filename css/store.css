@@ -501,3 +501,6 @@ footer a::after, footer button::after { content: ""; position: absolute; inset: 
   *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; transition-delay: 0s !important; }
   html { scroll-behavior: auto; }
 }
+@media (max-width: 360px) {
+  .tile .way { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}

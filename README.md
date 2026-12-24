@@ -42,11 +42,20 @@ When you buy shoes online, you can't tell how big they are until the box arrives
 
 ## A quick tour
 
-| | |
-|---|---|
-| <img src="img/home.jpg" width="430" alt="Three doors named Run, Court and Train, each with a shoe"> | **Three doors.** Run, Court or Train. Point at a door and it opens, and its shoe turns to face you. One light follows your mouse, and every shoe's shadow moves with it. |
-| <img src="img/wall.jpg" width="430" alt="A wall of shoes with colour, size and sort filters"> | **The wall.** Every colourway in one place. Filter by sport, colour, size or new drops, and the shoes glide into their new spots. |
-| <img src="img/shoe.jpg" width="430" alt="A grey, purple and mint basketball shoe with sizes and an Add to bag button"> | **The shoe.** Turn it with your hand, change its colour, read the reviews and get help with your size. Then add it to your bag. |
+<table>
+<tr>
+<td width="60%"><img src="img/home.jpg" width="520" alt="Three doors named Run, Court and Train, each with a shoe"></td>
+<td><b>Three doors.</b><br>Run, Court or Train. Point at a door and it opens, and its shoe turns to face you. One light follows your mouse, and every shoe's shadow moves with it.</td>
+</tr>
+<tr>
+<td width="60%"><img src="img/wall.jpg" width="520" alt="A wall of shoes with colour, size and sort filters"></td>
+<td><b>The wall.</b><br>Every colourway in one place. Filter by sport, colour, size or new drops, and the shoes glide into their new spots.</td>
+</tr>
+<tr>
+<td width="60%"><img src="img/shoe.jpg" width="520" alt="A grey, purple and mint basketball shoe with sizes and an Add to bag button"></td>
+<td><b>The shoe.</b><br>Turn it with your hand, change its colour, read the reviews and get help with your size. Then add it to your bag.</td>
+</tr>
+</table>
 
 Checkout has three short steps: delivery, payment, review. Prices come in dollars or naira.
 

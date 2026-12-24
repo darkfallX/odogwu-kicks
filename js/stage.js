@@ -5,7 +5,7 @@
 export const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const slots = new Set(), cache = {};
-let T, renderer, scene, camera, shadow, started, broken = !!navigator.connection?.saveData;
+let T, renderer, scene, camera, shadow, sun, wall, started, broken = !!navigator.connection?.saveData;
 
 const script = src => new Promise((ok, no) => {
   document.head.append(Object.assign(document.createElement('script'), { src, onload: ok, onerror: no }));
@@ -22,17 +22,47 @@ const start = () => started ||= (async () => {
   scene = new T.Scene();
   camera = new T.PerspectiveCamera(18, 1, .1, 30);
   scene.add(new T.HemisphereLight(0xffffff, 0xcfcfcf, 2.5));
-  for (const [power, ...at] of [[1.7, 1.5, 3, 2.5], [.9, -2, 1.5, -2.5]]) {
-    const light = new T.DirectionalLight(0xffffff, power);
-    light.position.set(...at);
-    scene.add(light);
-  }
+  const back = new T.DirectionalLight(0xffffff, .9);
+  back.position.set(-2, 1.5, -2.5);
+  scene.add(back);
+  // The gallery light. It follows the pointer and throws the shoe's own shadow on the wall behind.
+  sun = new T.DirectionalLight(0xffffff, 1.9);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(512, 512);
+  sun.shadow.radius = 9;
+  sun.shadow.blurSamples = 10;
+  Object.assign(sun.shadow.camera, { left: -1, right: 1, top: 1, bottom: -1, near: .5, far: 7 });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.VSMShadowMap;
+  wall = new T.Mesh(cove(), new T.ShadowMaterial({ opacity: .17 }));
+  wall.receiveShadow = true;
+  scene.add(sun, sun.target, wall);
   shadow = softShadow();
 })().catch(e => { broken = true; throw e; });
 
 function giveUp() {
   broken = true;
   for (const s of [...slots]) s.fail();
+}
+
+// Floor and wall in one curved sheet, like a photo studio, so shadows bend without a seam.
+function cove() {
+  const line = [[1.1, 0]], bend = .34, back = -.62;
+  for (let i = 0; i <= 14; i++) {
+    const a = i / 14 * Math.PI / 2;
+    line.push([back + bend - Math.sin(a) * bend, bend - Math.cos(a) * bend]);
+  }
+  line.push([back, 4]);
+  const at = [], tri = [];
+  line.forEach(([z, y], i) => {
+    at.push(-3.5, y - .005, z, 3.5, y - .005, z);
+    if (i) { const n = i * 2; tri.push(n - 2, n - 1, n, n, n - 1, n + 1); }
+  });
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute(at, 3));
+  geo.setIndex(tri);
+  geo.computeVertexNormals();
+  return geo;
 }
 
 function softShadow() {
@@ -62,6 +92,7 @@ const load = id => cache[id] ||= (async () => {
   geo.setIndex(new T.BufferAttribute(new Uint16Array(bytes(d.i)), 1));
   const shoe = new T.Mesh(geo, new T.MeshStandardMaterial({ map, roughness: .78, metalness: 0, side: T.DoubleSide }));
   shoe.scale.setScalar(32767 / 32000);
+  shoe.castShadow = true;
   const floor = new T.Mesh(new T.PlaneGeometry(1.12, d.w * 1.6),
     new T.MeshBasicMaterial({ map: shadow, transparent: true, depthWrite: false, opacity: .8 }));
   floor.rotation.x = -Math.PI / 2;
@@ -93,11 +124,20 @@ function trim() {
 
 const ease = x => x < .5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2;
 const FULL = Math.PI * 2;
+const WIDE = 1.5;      // the canvas is wider than its slot, so a long shadow is never cut off
+const MOST = 2.4e6;    // most pixels in one canvas
+
+// Where the light stands, -1 left to 1 right. A mouse moves it; on touch screens, scrolling does.
+let lamp = -.7;
+if (!still) {
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { lamp = e.clientX / innerWidth * 2 - 1; wake(); } }, { passive: true });
+  if (matchMedia('(hover: none)').matches) addEventListener('scroll', () => { lamp = Math.sin(scrollY / 420 - .4); wake(); }, { passive: true });
+}
 
 export class Slot {
   // ry, rx: turn and tilt. rest: the angle a colour change lands on. idle: slow spin speed.
   constructor(el, id, { ry = 0, rx = .1, rest = ry, zoom = 1, idle = 0, drag = false, speed = 3.2, onFail } = {}) {
-    Object.assign(this, { el, id, rest, idle, speed, onFail, ry, rx, zoom, toRy: ry, toRx: rx, toZoom: zoom, seen: true, stale: true });
+    Object.assign(this, { el, id, rest, idle, speed, onFail, ry, rx, zoom, toRy: ry, toRx: rx, toZoom: zoom, seen: true, stale: true, lamp: still ? lamp : 1.3 });
     this.shown = new Promise(r => this.ready = r);
     slots.add(this);
     this.canvas = document.createElement('canvas');
@@ -105,10 +145,11 @@ export class Slot {
     this.pen = this.canvas.getContext('2d');
     el.append(this.canvas);
     this.size = new ResizeObserver(() => {
-      const dpr = Math.min(devicePixelRatio || 1, 2);
-      if (!el.offsetWidth) return;
-      this.canvas.width = Math.round(el.offsetWidth * dpr);
-      this.canvas.height = Math.round(el.offsetHeight * dpr);
+      const w = el.offsetWidth * WIDE, h = el.offsetHeight;
+      if (!w || !h) return;
+      const dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(MOST / (w * h)));
+      this.canvas.width = Math.round(w * dpr);
+      this.canvas.height = Math.round(h * dpr);
       if (this.group) this.paint();
     });
     this.size.observe(el);
@@ -199,6 +240,7 @@ export class Slot {
       const gap = this[to] - this[now];
       if (Math.abs(gap) > .0004) { this[now] += gap * f; moved = true; }
     }
+    if (Math.abs(lamp - this.lamp) > .002) { this.lamp += (lamp - this.lamp) * (1 - Math.exp(-dt * 2.4)); moved = true; }
     return moved;
   }
 
@@ -213,10 +255,12 @@ export class Slot {
     renderer.clear();
     this.group.visible = true;
     this.group.rotation.y = this.ry;
+    sun.position.set(this.lamp * 2.6, 1.5, 2.9);
+    wall.visible = this.rx < 1;
     camera.aspect = w / h;
     // Same framing as a 4:3 photo with object-fit: contain, so photo and 3D line up.
     const reach = 2 * Math.tan(camera.fov * Math.PI / 360);
-    const d = Math.max(1 / camera.aspect, .75) / .88 / reach / this.zoom + .16;
+    const d = Math.max(WIDE / camera.aspect, .75) / .88 / reach / this.zoom + .16;
     const mid = this.group.userData.height * .47;
     camera.position.set(0, mid + Math.sin(this.rx) * d, Math.cos(this.rx) * d);
     camera.lookAt(0, mid, 0);

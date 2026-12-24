@@ -29,9 +29,9 @@ const start = () => started ||= (async () => {
   // The gallery light. It follows the pointer and throws the shoe's own shadow on the wall behind.
   sun = new T.DirectionalLight(0xffffff, 1.9);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(512, 512);
-  sun.shadow.radius = 9;
-  sun.shadow.blurSamples = 10;
+  sun.shadow.mapSize.set(320, 320);
+  sun.shadow.radius = 6;
+  sun.shadow.blurSamples = 8;
   Object.assign(sun.shadow.camera, { left: -1, right: 1, top: 1, bottom: -1, near: .5, far: 7 });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.VSMShadowMap;
@@ -126,7 +126,7 @@ function trim() {
 const ease = x => x < .5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2;
 const FULL = Math.PI * 2;
 const WIDE = 1.5;      // the canvas is wider than its slot, so a long shadow is never cut off
-const MOST = 2.4e6;    // most pixels in one canvas
+let most = 1.6e6;      // most pixels in one canvas; drops by itself on a slow computer
 
 // Where the light stands, -1 left to 1 right. A mouse moves it; on touch screens, scrolling does.
 let lamp = -.7;
@@ -138,30 +138,39 @@ if (!still) {
 export class Slot {
   // flat: { unit, left, base } in CSS pixels draws the shoe to measure, with no perspective.
   // ry, rx: turn and tilt. rest: the angle a colour change lands on. idle: slow spin speed.
-  constructor(el, id, { ry = 0, rx = .1, rest = ry, zoom = 1, idle = 0, drag = false, speed = 3.2, flat = null, onFail } = {}) {
-    Object.assign(this, { el, id, rest, idle, speed, flat, wide: flat ? 1 : WIDE, onFail, ry, rx, zoom, toRy: ry, toRx: rx, toZoom: zoom, seen: true, stale: true, lamp: still ? lamp : 1.3 });
+  constructor(el, id, { ry = 0, rx = .1, rest = ry, zoom = 1, idle = 0, drag = false, speed = 3.2, flat = null, wide = flat ? 1 : WIDE, onFail } = {}) {
+    Object.assign(this, { el, id, rest, idle, speed, flat, wide, onFail, ry, rx, zoom, toRy: ry, toRx: rx, toZoom: zoom, seen: true, stale: true, lamp: still ? lamp : 1.3 });
     this.shown = new Promise(r => this.ready = r);
     slots.add(this);
     this.canvas = document.createElement('canvas');
     this.canvas.setAttribute('aria-hidden', 'true');
     this.pen = this.canvas.getContext('2d');
+    this.canvas.style.cssText = `left:${(1 - wide) * 50}%;width:${wide * 100}%`;
     el.append(this.canvas);
-    this.size = new ResizeObserver(() => {
-      const w = el.offsetWidth * this.wide, h = el.offsetHeight;
-      if (!w || !h) return;
-      const dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(MOST / (w * h)));
-      this.canvas.width = Math.round(w * dpr);
-      this.canvas.height = Math.round(h * dpr);
-      if (this.group) this.paint();
-    });
-    this.size.observe(el);
-    this.watch = new IntersectionObserver(list => {
-      this.seen = list.at(-1).isIntersecting;
-      if (this.seen && !this.group) this.show(this.id);
-      wake();
-    }, { rootMargin: '100px 25%' });
+    sizes.observe(el);
+    // Load a little early, but only draw what is really on screen.
+    this.near = new IntersectionObserver(list => list.at(-1).isIntersecting && !this.group && this.show(this.id), { rootMargin: '100px 25%' });
+    this.watch = new IntersectionObserver(list => { this.seen = list.at(-1).isIntersecting; wake(); });
+    this.near.observe(el);
     this.watch.observe(el);
     if (drag) this.hold();
+  }
+
+  // A new canvas size is slow to make. While a box is on the move the old one is stretched
+  // (render() allows for that), and the sharp one is made when it stops.
+  fit(moving) {
+    const w = this.el.offsetWidth * this.wide, h = this.el.offsetHeight;
+    if (!w || !h) return;
+    this.shape = w / h;
+    clearTimeout(this.settle);
+    if (moving && this.group && !this.flat) {
+      this.settle = setTimeout(() => { if (!this.gone && this.fit()) paintAll([this]); }, 160);
+      return this.stale = true;
+    }
+    const dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(most / (w * h)));
+    this.canvas.width = Math.round(w * dpr);
+    this.canvas.height = Math.round(h * dpr);
+    return this.stale = true;
   }
 
   async show(id, spin) {
@@ -246,32 +255,27 @@ export class Slot {
     return moved;
   }
 
-  paint() {
+  paint() { paintAll([this]); }
+
+  // Draw into the shared picture, `x` pixels from its left edge.
+  render(x) {
     const { width: w, height: h } = this.canvas;
-    if (!w || !h || !this.group || broken) return;
-    const big = renderer.getSize(new T.Vector2());
-    if (big.x < w || big.y < h) renderer.setSize(Math.max(big.x, w), Math.max(big.y, h), false);
-    renderer.setViewport(0, 0, w, h);
-    renderer.setScissor(0, 0, w, h);
-    renderer.setScissorTest(true);
-    renderer.clear();
+    renderer.setViewport(x, 0, w, h);
+    renderer.setScissor(x, 0, w, h);
     this.group.visible = true;
     this.group.rotation.y = this.ry;
     sun.position.set(this.lamp * 2.6, 1.5, 2.9);
     wall.visible = this.rx < 1;
-    const eye = this.flat ? this.measure(w, h) : this.frame(w, h);
-    renderer.render(scene, eye);
+    renderer.render(scene, this.flat ? this.measure(w, h) : this.frame());
     this.group.visible = false;
-    this.pen.clearRect(0, 0, w, h);
-    this.pen.drawImage(renderer.domElement, 0, renderer.domElement.height - h, w, h, 0, 0, w, h);
     this.stale = false;
   }
 
-  frame(w, h) {
-    camera.aspect = w / h;
+  frame() {
+    camera.aspect = this.shape;
     // Same framing as a 4:3 photo with object-fit: contain, so photo and 3D line up.
     const reach = 2 * Math.tan(camera.fov * Math.PI / 360);
-    const d = Math.max(WIDE / camera.aspect, .75) / .88 / reach / this.zoom + .16;
+    const d = Math.max(this.wide / camera.aspect, .75) / .88 / reach / this.zoom + .16;
     const mid = this.group.userData.height * .47;
     camera.position.set(0, mid + Math.sin(this.rx) * d, Math.cos(this.rx) * d);
     camera.lookAt(0, mid, 0);
@@ -297,22 +301,72 @@ export class Slot {
     if (this.gone) return;
     this.gone = true;
     slots.delete(this);
-    this.size.disconnect();
+    sizes.unobserve(this.el);
+    this.near.disconnect();
     this.watch.disconnect();
     this.canvas.remove();
   }
 }
 
-let awake = false, last = 0;
+// Every shoe on screen is drawn side by side in one picture, then copied out. Reading
+// that picture is the slow part, so it happens once a frame and the picture stays small.
+let roomy = 0;
+const sizes = new ResizeObserver(list => {
+  const changed = [...slots].filter(s => list.some(e => e.target === s.el) && s.fit(true));
+  for (const s of changed) s.resized = true;
+  paintAll(changed);
+});
+
+function paintAll(list) {
+  list = list.filter(s => s.group && s.canvas.width && s.canvas.height && !s.gone);
+  if (broken || !list.length) return;
+  const w = list.reduce((sum, s) => sum + s.canvas.width, 0), h = Math.max(...list.map(s => s.canvas.height));
+  const size = renderer.getSize(new T.Vector2());
+  roomy = size.x * size.y > w * h * 1.4 ? roomy + 1 : 0;
+  if (size.x < w || size.y < h || roomy > 12) { renderer.setSize(Math.ceil(w / 128) * 128, Math.ceil(h / 64) * 64, false); roomy = 0; }
+  renderer.setScissorTest(true);
+  let x = 0;
+  for (const s of list) { s.render(x); x += s.canvas.width; }
+  x = 0;
+  for (const s of list) {
+    const { width, height } = s.canvas;
+    s.pen.clearRect(0, 0, width, height);
+    s.pen.drawImage(renderer.domElement, x, renderer.domElement.height - height, width, height, 0, 0, width, height);
+    x += width;
+  }
+}
+
+let awake = false, last = 0, frames = 0, slow = 0;
+
+// Smooth beats sharp: if most of a second's frames are late, draw fewer pixels from then on.
+function keepUp(ms) {
+  if (ms > 24) slow++;
+  if (++frames < 50) return;
+  const late = slow > 30;
+  frames = slow = 0;
+  if (!late || most < 8e5) return;
+  most *= .7;
+  renderer.setSize(1, 1, false);
+  for (const s of slots) s.fit();
+  paintAll([...slots].filter(s => s.seen));
+}
+
 function loop(now) {
+  keepUp(now - last);
   const dt = Math.min(.05, (now - last) / 1000 || .016);
   last = now;
   let busy = false;
+  const due = [];
   for (const s of slots) {
     if (!s.seen) continue;
-    if (s.step(dt)) { s.paint(); busy = true; }
-    if (s.idle && !still && s.group) busy = true;
+    const moved = s.step(dt);
+    // While its box is changing size, the resize itself redraws the shoe.
+    if (moved && !s.resized) due.push(s);
+    if (moved && s.resized) s.stale = true;
+    s.resized = false;
+    if (moved || (s.idle && !still && s.group)) busy = true;
   }
+  paintAll(due);
   if (busy) requestAnimationFrame(loop); else awake = false;
 }
 function wake() {

@@ -8,7 +8,7 @@ const write = (box, key, value) => { try { box().setItem(key, JSON.stringify(val
 const long = () => localStorage, short = () => sessionStorage;
 
 export const S = {
-  bag: [], currency: 'USD', system: 'us',
+  bag: [], currency: 'USD', system: 'us', screen: null,
   form: {}, pay: 'card', order: null,
   size: null,                                  // last US size picked
   wall: 'all-shoes', colour: null, sizeOnly: null, sort: 'new',
@@ -20,6 +20,7 @@ export function recall() {
   S.bag = cleanBag(a.bag);
   if (['USD', 'NGN'].includes(a.currency)) S.currency = a.currency;
   if (['us', 'uk', 'eu'].includes(a.system)) S.system = a.system;
+  if (a.screen && typeof a.screen === 'object') S.screen = a.screen;
 }
 export function recallVisit() {
   const b = read(short, KEY);
@@ -28,7 +29,7 @@ export function recallVisit() {
   if (b.order?.number && cleanBag(b.order.bag).length) S.order = { ...b.order, bag: cleanBag(b.order.bag) };
 }
 export function save() {
-  write(long, KEY, { bag: S.bag, currency: S.currency, system: S.system });
+  write(long, KEY, { bag: S.bag, currency: S.currency, system: S.system, screen: S.screen });
   write(short, KEY, { form: S.form, pay: S.pay, order: S.order });
 }
 export const isOurs = key => key === KEY;

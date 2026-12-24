@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Odogwu Kicks</title>
+<meta name="claude:search" content="Odogwu Kicks is a demo online store for running, basketball and training shoes. Pick a sport through three opening doors, browse a wall of 15 colourways by colour, size and price, turn each shoe in 3D, read sample reviews, fill a bag and try a three-step checkout in dollars or naira. White and quiet, with huge black lettering. Also known as a sneaker shop, trainer store or e-commerce site.">
+<meta name="description" content="Running, basketball and training shoes you can turn in your hands before you buy.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0b0b'/%3E%3Cpath d='M9 7h5v7l6-7h6l-7 8 7 10h-6l-5-7-1 1v6H9z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap">
+<link rel="stylesheet" href="css/store.css">
+</head>
+<body>
+<a class="skip" href="#main-content" data-skip>Skip to the shoes</a>
+<header id="rail">
+  <a class="logo" href="#home" aria-label="Odogwu Kicks, home">Odogwu<br>Kicks</a>
+  <nav aria-label="Shop">
+    <a href="#running">Running</a><a href="#basketball">Basketball</a><a href="#training">Training</a><a href="#new-drops">New<i> drops</i></a><a href="#all-shoes">All shoes</a>
+  </nav>
+  <div class="paint" id="paint"><p class="mut" id="paint-name">Colour</p><div class="dots ways" role="group" aria-labelledby="paint-name"></div></div>
+  <div class="end">
+    <button class="bagbtn" data-bag="1" aria-haspopup="dialog">Bag<span id="count" hidden></span></button>
+    <div class="money" role="group" aria-label="Currency"><button data-currency="USD" aria-label="US dollars">$</button><button data-currency="NGN" aria-label="Naira">₦</button></div>
+  </div>
+</header>
+<main id="main"><noscript><p class="line">This store needs JavaScript to show its shoes.</p></noscript></main>
+<div id="veil" data-bag="0"></div>
+<aside id="bag" role="dialog" aria-modal="true" aria-label="Your bag" inert></aside>
+<dialog id="guide" aria-label="Size guide"></dialog>
+<div id="live" class="sr" role="status"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
